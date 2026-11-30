@@ -1,3 +1,5 @@
+## [1.3.44](https://github.com/martynvdijke/grimmealie/compare/v1.3.43...v1.3.44) (2026-11-30)
+
 ## [1.3.43](https://github.com/martynvdijke/grimmealie/compare/v1.3.42...v1.3.43) (2026-11-27)
 
 ## [1.3.42](https://github.com/martynvdijke/grimmealie/compare/v1.3.41...v1.3.42) (2026-11-26)
