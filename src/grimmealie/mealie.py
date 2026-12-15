@@ -26,13 +26,19 @@ class MealieClient:
             files.append(("images", (p.name, p.read_bytes(), "image/png")))
 
         with httpx.Client() as client:
-            resp = client.post(
-                f"{self.base_url}/api/recipes/create/image",
-                headers=self._headers,
-                files=files,
-                params=params,
-                timeout=120,
-            )
+            try:
+                resp = client.post(
+                    f"{self.base_url}/api/recipes/create/image",
+                    headers=self._headers,
+                    files=files,
+                    params=params,
+                    timeout=120,
+                )
+            except httpx.RequestError as e:
+                raise RuntimeError(
+                    f"Could not reach Mealie at {self.base_url}: {e}. "
+                    "Check the Mealie URL, network connection, and try again."
+                ) from e
             resp.raise_for_status()
             return resp.json()
 

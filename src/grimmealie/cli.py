@@ -15,6 +15,7 @@ from rich import box
 from .grimmory import GrimmoryCapture
 from .mealie import MealieClient
 from .config import Config, is_configured
+from .crop import Region, crop_to
 from .preview import preview_image
 from .bulk import run_bulk_upload
 from .webcapture import WebCapture
@@ -116,18 +117,8 @@ def _show_controls() -> None:
     con.print()
 
 
-def _crop_from(src: Path, dst: Path, region: str) -> None:
-    from PIL import Image
-
-    img = Image.open(src)
-    w, h = img.size
-    boxes = {
-        "top": (0, 0, w, h // 2),
-        "bottom": (0, h // 2, w, h),
-        "left": (0, 0, w // 2, h),
-        "right": (w // 2, 0, w, h),
-    }
-    img.crop(boxes[region]).save(dst)
+def _crop_from(src: Path, dst: Path, region: Region) -> None:
+    crop_to(src, dst, region)
 
 
 async def _capture_loop(cfg, page, args, capture, label: str = "") -> None:

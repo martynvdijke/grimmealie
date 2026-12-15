@@ -1,10 +1,9 @@
 from pathlib import Path
-from typing import Literal
 from urllib.parse import urlparse
 
 from playwright.async_api import Page
 
-Region = Literal["full", "top", "bottom", "left", "right"]
+from .crop import Region, crop_to
 
 
 class WebCapture:
@@ -34,16 +33,6 @@ class WebCapture:
 
 def _crop_region(path: Path, region: Region) -> None:
     try:
-        from PIL import Image
-
-        img = Image.open(path)
-        w, h = img.size
-        boxes = {
-            "top": (0, 0, w, h // 2),
-            "bottom": (0, h // 2, w, h),
-            "left": (0, 0, w // 2, h),
-            "right": (w // 2, 0, w, h),
-        }
-        img.crop(boxes[region]).save(path)
+        crop_to(path, path, region)
     except Exception:
         pass

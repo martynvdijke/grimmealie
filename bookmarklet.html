@@ -15,9 +15,12 @@
     h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
     .sub { color: #666; margin-bottom: 1.5rem; }
     label { display: block; font-weight: 500; margin-top: 1rem; margin-bottom: 0.25rem; }
-    input { width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+    input[type="url"], input[type="password"] { width: 100%; padding: 0.5rem; border: 1px solid #ccc; border-radius: 6px; font-size: 1rem; }
+    label.check { display: flex; align-items: flex-start; gap: 0.5rem; font-weight: 400; margin-top: 0.75rem; font-size: 0.9rem; color: #555; }
+    label.check input { margin-top: 0.3rem; }
     .btn { display: inline-block; margin-top: 1.5rem; padding: 0.75rem 2rem; background: #22c55e; color: #fff; border: none; border-radius: 8px; font-size: 1rem; cursor: pointer; }
     .btn:hover { background: #16a34a; }
+    .msg { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 8px; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .bm-box { margin-top: 1.5rem; padding: 1.5rem; background: #f0fdf4; border: 2px dashed #22c55e; border-radius: 8px; text-align: center; }
     .bm-box a { display: inline-block; padding: 0.75rem 2rem; background: #22c55e; color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600; cursor: grab; font-size: 1.1rem; }
     .bm-box a:hover { background: #16a34a; }
@@ -38,13 +41,18 @@
     <label for="mealieUrl">Mealie URL</label>
     <input type="url" id="mealieUrl" placeholder="https://mealie.example.com" />
     <label for="apiKey">Mealie API Key</label>
-    <input type="password" id="apiKey" placeholder="Your Mealie API key" autocomplete="off" />
-    <p class="hint" style="color:#b45309;margin-top:0.5rem">
+    <input type="password" id="apiKey" placeholder="Your Mealie API key" autocomplete="off" aria-describedby="keyWarning" />
+    <p class="hint" id="keyWarning" style="color:#b45309;margin-top:0.5rem">
       ⚠️ The key is embedded in the generated bookmarklet and stored in your
       browser's bookmarks. Use a dedicated, short-lived Mealie API token where
       possible, and revoke it when you are done.
     </p>
-    <button class="btn" onclick="generate()">Generate Bookmarklet</button>
+    <label class="check" for="ackKey">
+      <input type="checkbox" id="ackKey" />
+      <span>I understand the API key is embedded in the bookmarklet and stored in my browser bookmarks.</span>
+    </label>
+    <div id="formMsg" class="msg" role="alert" aria-live="assertive" hidden></div>
+    <button class="btn" type="button" onclick="generate()">Generate Bookmarklet</button>
 
     <div id="result">
       <div class="bm-box">
@@ -52,7 +60,7 @@
         <a id="bmLink" href="#">📷 Capture</a>
         <p class="hint">
           One bookmarklet does everything.<br>
-          After capture, it asks which region, then whether to upload or keep adding pages.
+          After capture, a floating panel shows your captured pages, lets you pick a crop region, remove pages, and upload when ready.
         </p>
       </div>
 
@@ -61,52 +69,185 @@
         <ul>
           <li>Navigate to a recipe page in Grimmory</li>
           <li>Click the bookmarklet → select <strong>this tab</strong> in the screen-picker</li>
-          <li>Type which region: <code>f</code> full, <code>t</code> top, <code>b</code> bottom, <code>l</code> left, <code>r</code> right</li>
-          <li>Confirm: <strong>OK</strong> = upload now, <strong>Cancel</strong> = add more pages</li>
+          <li>In the floating panel, choose a crop region for the next capture: full, top, bottom, left, or right</li>
+          <li>The panel lists captured pages with <strong>Remove</strong> and <strong>Remove all</strong> buttons</li>
+          <li>Click <strong>Capture another page</strong> for multi-page recipes, or <strong>Upload to Mealie</strong></li>
         </ul>
       </div>
     </div>
   </div>
 
   <script>
+    function showFormMessage(text) {
+      const msg = document.getElementById('formMsg');
+      if (!text) {
+        msg.hidden = true;
+        msg.textContent = '';
+        return;
+      }
+      msg.hidden = false;
+      msg.textContent = text;
+    }
+
     function generate() {
       const mealieUrl = document.getElementById('mealieUrl').value.trim().replace(/\/+$/, '');
       const apiKey = document.getElementById('apiKey').value.trim();
-      if (!mealieUrl || !apiKey) { alert('Enter both fields.'); return; }
-      if (!confirm('Security warning:\n\nThe API key will be embedded in the bookmarklet and saved in your browser bookmarks.\n\nPrefer a dedicated, short-lived token and revoke it when finished.\n\nContinue?')) return;
+      if (!mealieUrl || !apiKey) {
+        showFormMessage('Enter both the Mealie URL and API key.');
+        document.getElementById(!mealieUrl ? 'mealieUrl' : 'apiKey').focus();
+        return;
+      }
+      if (!document.getElementById('ackKey').checked) {
+        showFormMessage('Confirm the API key warning before generating.');
+        document.getElementById('ackKey').focus();
+        return;
+      }
+      showFormMessage('');
 
       const u = JSON.stringify(mealieUrl);
       const k = JSON.stringify(apiKey);
 
       const code = `(function(){
-  const u=${u},k=${k};
+  var u=${u},k=${k};
   if(!window.__gc)window.__gc=[];
-  (async function(){
+  if(!window.__gcRegion)window.__gcRegion='full';
+  var old=document.getElementById('__gc_panel');
+  if(old&&old.parentNode)old.parentNode.removeChild(old);
+  var host=document.createElement('div');
+  host.id='__gc_panel';
+  host.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483647;';
+  var root=host.attachShadow({mode:'open'});
+  document.documentElement.appendChild(host);
+  function make(tag,attrs,text){
+    var e=document.createElement(tag);
+    if(attrs){Object.keys(attrs).forEach(function(a){
+      if(a==='style')e.style.cssText=attrs[a];
+      else e.setAttribute(a,attrs[a]);
+    });}
+    if(text!=null)e.textContent=text;
+    return e;
+  }
+  var style=make('style');
+  style.textContent='*{box-sizing:border-box} section{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.4;color:#111;background:#fff;border:1px solid #d4d4d4;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:12px;width:320px;max-width:calc(100vw - 32px);max-height:70vh;overflow:auto} h2{font-size:15px;margin:0 0 6px} p{margin:0 0 8px} fieldset{border:1px solid #e5e5e5;border-radius:6px;padding:6px 8px;margin:0 0 8px} legend{font-size:12px;color:#555;padding:0 4px} label{display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;font-size:13px} ul{list-style:none;margin:0 0 8px;padding:0} li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid #f0f0f0} li:last-child{border-bottom:none} button{font:inherit;font-size:13px;padding:5px 9px;border:1px solid #bbb;border-radius:6px;background:#f8f8f8;color:#111;cursor:pointer} button:hover{background:#eee} button:focus-visible,input:focus-visible{outline:2px solid #2563eb;outline-offset:2px} button:disabled{opacity:.5;cursor:not-allowed} .actions{display:flex;flex-wrap:wrap;gap:6px} .primary{background:#16a34a;border-color:#15803d;color:#fff} .primary:hover{background:#15803d} .status{font-size:13px;min-height:1.4em;color:#065f46} .status.error{color:#b91c1c}';
+  root.appendChild(style);
+  var box=make('section',{role:'region','aria-label':'Grimmealie captures'});
+  root.appendChild(box);
+  box.appendChild(make('h2',{},'Grimmealie captures'));
+  var status=make('p',{role:'status','aria-live':'polite','aria-atomic':'true',class:'status'},'');
+  box.appendChild(status);
+  var fs=make('fieldset');
+  fs.appendChild(make('legend',{},'Crop region for next capture'));
+  [['full','Full'],['top','Top'],['bottom','Bottom'],['left','Left'],['right','Right']].forEach(function(r){
+    var id='__gc_r_'+r[0];
+    var lab=make('label',{for:id});
+    var input=make('input',{type:'radio',name:'__gc_region',id:id,value:r[0]});
+    input.checked=(window.__gcRegion===r[0]);
+    input.addEventListener('change',function(){if(input.checked)window.__gcRegion=r[0];});
+    lab.appendChild(input);
+    lab.appendChild(document.createTextNode(r[1]));
+    fs.appendChild(lab);
+  });
+  box.appendChild(fs);
+  var list=make('ul',{'aria-label':'Captured pages'});
+  box.appendChild(list);
+  var actions=make('div',{class:'actions'});
+  box.appendChild(actions);
+  var capBtn=make('button',{type:'button'},'Capture another page');
+  var upBtn=make('button',{type:'button',class:'primary'},'Upload to Mealie');
+  var clearBtn=make('button',{type:'button'},'Remove all');
+  actions.appendChild(capBtn);
+  actions.appendChild(upBtn);
+  actions.appendChild(clearBtn);
+  var busy=false;
+  function setStatus(msg,isError){
+    status.textContent=msg;
+    if(isError)status.classList.add('error');else status.classList.remove('error');
+  }
+  function renderList(){
+    list.textContent='';
+    if(!window.__gc.length){
+      list.appendChild(make('li',{},'No pages captured yet.'));
+    }else{
+      window.__gc.forEach(function(blob,i){
+        var li=make('li');
+        var sizeKb=Math.max(1,Math.round(blob.size/1024));
+        li.appendChild(make('span',{},'Page '+(i+1)+' ('+sizeKb+' KB)'));
+        var rm=make('button',{type:'button','aria-label':'Remove page '+(i+1)},'Remove');
+        rm.addEventListener('click',function(){
+          if(busy)return;
+          window.__gc.splice(i,1);
+          renderList();
+          setStatus(window.__gc.length?('Removed page '+(i+1)+'. '+window.__gc.length+' page(s) captured.'):'All captures removed.');
+        });
+        li.appendChild(rm);
+        list.appendChild(li);
+      });
+    }
+    upBtn.disabled=busy||!window.__gc.length;
+    clearBtn.disabled=busy||!window.__gc.length;
+  }
+  async function capture(){
+    if(busy)return;
+    busy=true;capBtn.disabled=true;renderList();
+    setStatus('Waiting for screen selection...');
     try{
-      const s=await navigator.mediaDevices.getDisplayMedia({video:true});
-      const t=s.getVideoTracks()[0];
-      const v=document.createElement('video');v.srcObject=s;await v.play();
-      const c=document.createElement('canvas');
+      var s=await navigator.mediaDevices.getDisplayMedia({video:true});
+      var t=s.getVideoTracks()[0];
+      var v=document.createElement('video');v.srcObject=s;await v.play();
+      var c=document.createElement('canvas');
       c.width=v.videoWidth;c.height=v.videoHeight;
-      const ctx=c.getContext('2d');ctx.drawImage(v,0,0);
-      t.stop();s.getTracks().forEach(x=>x.stop());
-      const crop=prompt('Crop region?\\nf=full  t=top  b=bottom  l=left  r=right','f')||'f';
-      let w=c.width,h=c.height,x=0,y=0,cw=w,ch=h;
-      if(crop==='t'){ch=Math.floor(h/2);}
-      if(crop==='b'){y=Math.floor(h/2);ch=h-y;}
-      if(crop==='l'){cw=Math.floor(w/2);}
-      if(crop==='r'){x=Math.floor(w/2);cw=w-x;}
-      if(x||y||cw!==w||ch!==h){const c2=document.createElement('canvas');c2.width=cw;c2.height=ch;c2.getContext('2d').drawImage(c,x,y,cw,ch,0,0,cw,ch);const b2=await new Promise(r=>c2.toBlob(r,'image/png'));window.__gc.push(b2);
-      }else{const b=await new Promise(r=>c.toBlob(r,'image/png'));window.__gc.push(b);}
-      const n=window.__gc.length;
-      if(!confirm('Captured ('+n+').\\nOK=Upload now  Cancel=Add more')){alert('Click again to add next page.');return;}
-      const fd=new FormData();window.__gc.forEach((bl,i)=>fd.append('images',bl,'p'+(i+1)+'.png'));
-      const res=await fetch(u+'/api/recipes/create/image',{method:'POST',headers:{'Authorization':'Bearer '+k},body:fd});
+      c.getContext('2d').drawImage(v,0,0);
+      t.stop();s.getTracks().forEach(function(x){x.stop();});
+      var region=window.__gcRegion||'full';
+      var out=c;
+      if(region!=='full'){
+        var w=c.width,h=c.height,x=0,y=0,cw=w,ch=h;
+        if(region==='top'){ch=Math.floor(h/2);}
+        else if(region==='bottom'){y=Math.floor(h/2);ch=h-y;}
+        else if(region==='left'){cw=Math.floor(w/2);}
+        else if(region==='right'){x=Math.floor(w/2);cw=w-x;}
+        var c2=document.createElement('canvas');c2.width=cw;c2.height=ch;
+        c2.getContext('2d').drawImage(c,x,y,cw,ch,0,0,cw,ch);
+        out=c2;
+      }
+      var blob=await new Promise(function(r){out.toBlob(r,'image/png');});
+      if(!blob)throw new Error('Could not encode screenshot.');
+      window.__gc.push(blob);
+      setStatus('Captured page '+window.__gc.length+' ('+region+'). Remove any unwanted pages, add more, or upload.');
+    }catch(e){
+      setStatus('Capture failed: '+e.message,true);
+    }finally{
+      busy=false;capBtn.disabled=false;renderList();
+    }
+  }
+  async function upload(){
+    if(busy||!window.__gc.length)return;
+    busy=true;capBtn.disabled=true;renderList();
+    setStatus('Uploading '+window.__gc.length+' page(s) to Mealie...');
+    try{
+      var fd=new FormData();
+      window.__gc.forEach(function(bl,i){fd.append('images',bl,'p'+(i+1)+'.png');});
+      var res=await fetch(u+'/api/recipes/create/image',{method:'POST',headers:{'Authorization':'Bearer '+k},body:fd});
       if(!res.ok)throw new Error(await res.text());
-      const slug=await res.text();window.__gc=[];
-       alert('Recipe imported!\\n\\n'+u+'/g/home/r/'+slug);
-    }catch(e){alert('Error: '+e.message);}
-  })();
+      var slug=await res.text();
+      window.__gc=[];
+      setStatus('Recipe imported: '+u+'/g/home/r/'+slug);
+    }catch(e){
+      setStatus('Upload failed: '+e.message,true);
+    }finally{
+      busy=false;capBtn.disabled=false;renderList();
+    }
+  }
+  capBtn.addEventListener('click',capture);
+  upBtn.addEventListener('click',upload);
+  clearBtn.addEventListener('click',function(){
+    if(busy)return;
+    window.__gc=[];
+    renderList();
+    setStatus('All captures removed.');
+  });
+  renderList();
+  capture();
 })();`;
 
       document.getElementById('bmLink').href = 'javascript:' + encodeURIComponent(code);

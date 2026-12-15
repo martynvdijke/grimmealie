@@ -29,35 +29,32 @@ The bookmarklet uses your browser's built-in screen capture API — no install n
    - **Mealie URL**: `https://mealie.vandijke.xyz`
    - **Mealie API Key**: your long-lived API token
 
-3. Click **Generate Bookmarklets**
+3. Read the API-key warning, tick the confirmation checkbox, and click **Generate Bookmarklet**
 
-4. Two bookmarklets appear. Drag **both** to your bookmarks bar:
-
-   | Bookmarklet | Purpose |
-   |---|---|
-   | **📷 Capture page** | Captures current viewport and stores it |
-   | **📤 Upload all** | Sends all stored captures to Mealie |
+4. One bookmarklet appears. Drag **📷 Capture** to your bookmarks bar.
 
 ### Usage
 
 **Single page recipe** (or two-page spread visible at once):
 1. Navigate to the recipe page in Grimmory
-2. Click **📷 Capture page** → in the dialog, select **this tab** → alert confirms capture
-3. Click **📤 Upload all** → alert shows new recipe slug
+2. Click **📷 Capture** → in the screen-picker choose **this tab**
+3. A floating **Grimmealie captures** panel appears on the page showing the captured page(s)
+4. Click **Upload to Mealie** → the panel status shows the new recipe URL
 
 **Recipe spanning 2 pages** (need to flip):
-1. Navigate to **page 1** → click **📷 Capture page** → select tab → *"Captured! (1 page so far)"*
-2. Flip to **page 2** → click **📷 Capture page** → select tab → *"Captured! (2 pages so far)"*
-3. Click **📤 Upload all** → both pages sent together → recipe created
+1. Navigate to **page 1** → click **📷 Capture** → choose tab
+2. Flip to **page 2** → click **Capture another page** in the panel (or click the bookmarklet again)
+3. The panel lists both pages; use **Remove** on any page you don't want, or **Remove all** to start over
+4. Click **Upload to Mealie** → both pages sent together → recipe created
 
-**Recipe with unrelated pages** (not adjacent):
-Same as above — capture each page individually, then upload all at once.
+**Crop region:** choose Full, Top, Bottom, Left, or Right in the panel; the selection applies to the next capture. Nothing is sent until you click **Upload to Mealie**.
 
 ### Limitations
 
 - The screen-picker dialog appears for **every** capture (this is a browser security requirement)
 - Only works on **HTTPS** sites (Grimmory uses HTTPS, so this is fine)
 - Your Mealie URL and API key are stored in the bookmarklet code itself
+- Captured pages are kept in the current page's memory until uploaded or removed; reloading or navigating away discards them
 
 ---
 
@@ -68,7 +65,7 @@ Uses Playwright to open a real browser. You navigate manually, the tool captures
 ### Setup
 
 ```bash
-cd mealie-import
+cd grimmealie
 uv sync
 ```
 
@@ -80,25 +77,27 @@ uv run python -m playwright install chromium
 
 ### Usage
 
-Run in interactive mode:
+Start the interactive CLI (default command, no subcommand):
 
 ```bash
-uv run grimmealie interactive
+uv run grimmealie
 ```
 
-It will prompt you for:
+On first run it prompts for and saves:
 - Grimmory URL (default: `https://booklore.vandijke.xyz`)
-- Book ID (from the URL, e.g. `27944` in `/ebook-reader/book/27944`)
-- Mealie URL and API key
-- Whether login is needed
+- Mealie URL and Mealie API key
+- Whether Grimmory login is required (and username/password if so)
+
+After that it opens the browser and prompts for a **Book ID** (from the URL, e.g. `27944` in `/ebook-reader/book/27944`).
 
 **Workflow inside the CLI:**
 
 | You type | What happens |
 |---|---|
-| *(just press Enter)* | Captures the current browser viewport |
+| *(just press Enter)* | Captures the current browser viewport (then prompts for crop `f`/`t`/`b`/`l`/`r`) |
 | `u` | Uploads all captured screenshots to Mealie |
-| `q` | Quits without uploading |
+| `r` | Removes the last capture |
+| `q` | Quits to the book menu |
 
 1. A browser opens to your book
 2. Navigate to the first recipe page using the **browser** (click, swipe, use arrow keys)
@@ -107,6 +106,15 @@ It will prompt you for:
 5. Repeat for all pages of the recipe
 6. Type **`u`** and press Enter — all pages are uploaded together
 7. Navigate to the next recipe in the book, repeat
+
+### Other CLI options
+
+| Flag | Purpose |
+|---|---|
+| `--website URL` | Capture from any website URL instead of Grimmory |
+| `--bulk-upload` | Upload existing screenshots in `screenshots/` (choose `all`, `1`, `1-3`, `1,3,5`) |
+| `--no-preview` | Disable terminal image previews after capture |
+| `--debug`, `-d` | Enable debug logging |
 
 ---
 
