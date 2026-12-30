@@ -1,3 +1,15 @@
+# [1.4.0](https://github.com/martynvdijke/grimmealie/compare/v1.3.48...v1.4.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **lint:** resolve ruff and ty findings ([11d0766](https://github.com/martynvdijke/grimmealie/commit/11d076631578db4e1b585973befae5774f13c662))
+
+
+### Features
+
+* **ux:** replace blocking bookmarklet prompts and clarify errors ([0d8a929](https://github.com/martynvdijke/grimmealie/commit/0d8a929b8a14004ddee5afe75d4241c5b5ae5bdc))
+
 ## [1.3.48](https://github.com/martynvdijke/grimmealie/compare/v1.3.47...v1.3.48) (2026-12-14)
 
 ## [1.3.47](https://github.com/martynvdijke/grimmealie/compare/v1.3.46...v1.3.47) (2026-12-08)
