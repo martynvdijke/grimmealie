@@ -1,23 +1,23 @@
-import asyncio
 import argparse
+import asyncio
 import logging
 from datetime import datetime
 from pathlib import Path
 
 from playwright.async_api import async_playwright
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.table import Table
-from rich.prompt import Prompt, Confirm
 from rich.progress import Progress, SpinnerColumn, TextColumn
-from rich import box
+from rich.prompt import Confirm, Prompt
+from rich.table import Table
 
-from .grimmory import GrimmoryCapture
-from .mealie import MealieClient
+from .bulk import run_bulk_upload
 from .config import Config, is_configured
 from .crop import Region, crop_to
+from .grimmory import GrimmoryCapture
+from .mealie import MealieClient
 from .preview import preview_image
-from .bulk import run_bulk_upload
 from .webcapture import WebCapture
 
 log = logging.getLogger("grimmealie")
@@ -44,7 +44,13 @@ def stamp() -> str:
     return datetime.now().strftime("%H%M%S%f")[:-3]
 
 
-REGION_MAP = {"f": "full", "t": "top", "b": "bottom", "l": "left", "r": "right"}
+REGION_MAP: dict[str, Region] = {
+    "f": "full",
+    "t": "top",
+    "b": "bottom",
+    "l": "left",
+    "r": "right",
+}
 
 
 def _configured(cfg) -> bool:
@@ -148,7 +154,7 @@ async def _capture_loop(cfg, page, args, capture, label: str = "") -> None:
                 removed = paths.pop()
                 try:
                     removed.unlink(missing_ok=True)
-                except Exception:
+                except Exception:  # noqa: BLE001, S110
                     pass
                 con.print(f"  [yellow]![/] Removed {removed.name}")
             else:
@@ -177,11 +183,11 @@ async def _capture_loop(cfg, page, args, capture, label: str = "") -> None:
                 for p in paths:
                     try:
                         p.unlink(missing_ok=True)
-                    except Exception:
+                    except Exception:  # noqa: BLE001, S110
                         pass
                 paths.clear()
                 con.print("  [cyan]→[/] Ready for the next recipe")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001
                 con.print(f"  [red]✗[/] Upload failed: {e}")
 
         else:
@@ -250,7 +256,7 @@ async def run_interactive(args: argparse.Namespace) -> None:
                 if not Confirm.ask("Process another book?", default=True):
                     break
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             con.print(f"  [red]✗[/] {e}")
             if args.debug:
                 import traceback
@@ -303,7 +309,7 @@ async def run_website_mode(args: argparse.Namespace) -> None:
                 await page.wait_for_timeout(3000)
                 await _capture_loop(cfg, page, args, capture, label=label)
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             con.print(f"  [red]✗[/] {e}")
             if args.debug:
                 import traceback

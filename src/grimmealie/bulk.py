@@ -1,14 +1,14 @@
 from pathlib import Path
 
+from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.table import Table
-from rich.prompt import Prompt, Confirm
 from rich.progress import Progress, SpinnerColumn, TextColumn
-from rich import box
+from rich.prompt import Confirm, Prompt
+from rich.table import Table
 
-from .mealie import MealieClient
 from .config import Config, is_configured
+from .mealie import MealieClient
 
 con = Console()
 
@@ -91,12 +91,12 @@ def bulk_upload(cfg, selected: list[Path], delete_after: bool = True) -> bool:
             for p in selected:
                 try:
                     p.unlink(missing_ok=True)
-                except Exception:
+                except Exception:  # noqa: BLE001, S110
                     pass
             con.print("  [cyan]→[/] Uploaded images deleted")
 
         return True
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         con.print(f"  [red]✗[/] Upload failed: {e}")
         return False
 

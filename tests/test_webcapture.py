@@ -1,6 +1,6 @@
-from unittest.mock import patch, MagicMock, AsyncMock
-from pathlib import Path
 import asyncio
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from grimmealie.webcapture import WebCapture, _crop_region
 

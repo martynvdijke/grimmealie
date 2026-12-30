@@ -22,7 +22,7 @@ def _keyring_get(name: str) -> str | None:
         import keyring
 
         return keyring.get_password(KEYRING_SERVICE, name)
-    except Exception:
+    except Exception:  # noqa: BLE001
         # keyring is optional and may be unavailable on headless systems.
         return None
 
