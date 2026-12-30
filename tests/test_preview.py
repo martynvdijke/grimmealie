@@ -1,5 +1,6 @@
 from PIL import Image
-from grimmealie.preview import preview_image, _try_pillow_art, _terminal_width
+
+from grimmealie.preview import _terminal_width, _try_pillow_art, preview_image
 
 
 def test_preview_missing_file(capsys):

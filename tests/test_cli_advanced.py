@@ -1,4 +1,5 @@
 from PIL import Image
+
 from grimmealie.cli import _crop_from
 from grimmealie.config import Config, is_configured
 

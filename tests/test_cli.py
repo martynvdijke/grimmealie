@@ -1,4 +1,4 @@
-from grimmealie.cli import mask, stamp, REGION_MAP
+from grimmealie.cli import REGION_MAP, mask, stamp
 
 
 def test_mask_short():

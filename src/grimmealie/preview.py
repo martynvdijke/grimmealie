@@ -57,14 +57,14 @@ def _try_pillow_art(path: Path) -> bool:
             print(line)
         print()
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 
 def _terminal_width() -> int | None:
     try:
         return shutil.get_terminal_size().columns
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -91,7 +91,7 @@ def _try_kitty(path: Path) -> bool:
                 cmd = f"\033_Gm=1;{chunk}\033\\"
             print(cmd, end="", flush=True)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 
@@ -102,7 +102,7 @@ def _try_viu(path: Path) -> bool:
     try:
         subprocess.run([viu, str(path)], check=True)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 
@@ -113,7 +113,7 @@ def _try_chafa(path: Path) -> bool:
     try:
         subprocess.run([chafa, str(path)], check=True)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False
 
 
@@ -124,5 +124,5 @@ def _try_catimg(path: Path) -> bool:
     try:
         subprocess.run([catimg, str(path)], check=True)
         return True
-    except Exception:
+    except Exception:  # noqa: BLE001
         return False

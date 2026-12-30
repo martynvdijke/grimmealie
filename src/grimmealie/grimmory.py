@@ -1,5 +1,6 @@
 from pathlib import Path
-from playwright.async_api import Page, BrowserContext
+
+from playwright.async_api import BrowserContext, Page
 
 from .crop import Region, crop_to
 
@@ -56,5 +57,5 @@ class GrimmoryCapture:
 def _crop_region(path: Path, region: Region) -> None:
     try:
         crop_to(path, path, region)
-    except Exception:
+    except Exception:  # noqa: BLE001, S110
         pass

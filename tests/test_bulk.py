@@ -1,7 +1,7 @@
-from unittest.mock import patch, MagicMock
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
-from grimmealie.bulk import list_screenshots, parse_selection, bulk_upload
+from grimmealie.bulk import bulk_upload, list_screenshots, parse_selection
 
 
 def test_list_screenshots_empty_dir(tmp_path):
