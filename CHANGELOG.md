@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/martynvdijke/grimmealie/compare/v1.4.0...v1.5.0) (2027-01-01)
+
+
+### Features
+
+* **extension:** publish Chrome extension and tag imports with book names ([6688d8a](https://github.com/martynvdijke/grimmealie/commit/6688d8a6e4f8a2b07118051ddf0d4e4c4dc8544b))
+
 # [1.4.0](https://github.com/martynvdijke/grimmealie/compare/v1.3.48...v1.4.0) (2026-12-30)
 
 
