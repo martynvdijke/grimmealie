@@ -127,7 +127,14 @@ def _crop_from(src: Path, dst: Path, region: Region) -> None:
     crop_to(src, dst, region)
 
 
-async def _capture_loop(cfg, page, args, capture, label: str = "") -> None:
+async def _capture_loop(
+    cfg,
+    page,
+    args,
+    capture,
+    label: str = "",
+    book_name: str | None = None,
+) -> None:
     shots_dir = Path("screenshots")
     shots_dir.mkdir(exist_ok=True)
     paths: list[Path] = []
@@ -176,7 +183,8 @@ async def _capture_loop(cfg, page, args, capture, label: str = "") -> None:
                     slug = MealieClient(
                         cfg.mealie_url, cfg.mealie_key
                     ).create_recipe_from_images(
-                        [str(p) for p in paths]  # type: ignore[arg-type]
+                        [str(p) for p in paths],  # type: ignore[arg-type]
+                        book_name=book_name,
                     )
                 con.print("  [green]✓[/] Recipe created!")
                 con.print(f"    {cfg.mealie_url}/g/home/r/{slug}")
@@ -251,7 +259,8 @@ async def run_interactive(args: argparse.Namespace) -> None:
                 cfg.save()
 
                 page = await capture.open_book(context, cfg.book_id)
-                await _capture_loop(cfg, page, args, capture)
+                book_name = await capture.get_book_name(page)
+                await _capture_loop(cfg, page, args, capture, book_name=book_name)
 
                 if not Confirm.ask("Process another book?", default=True):
                     break

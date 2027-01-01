@@ -3,6 +3,7 @@ from pathlib import Path
 from playwright.async_api import BrowserContext, Page
 
 from .crop import Region, crop_to
+from .webcapture import clean_book_name
 
 
 class GrimmoryCapture:
@@ -43,6 +44,32 @@ class GrimmoryCapture:
         )
         await page.wait_for_timeout(3000)
         return page
+
+    async def get_book_name(self, page: Page) -> str | None:
+        """Best-effort lookup of the open book's original name."""
+        try:
+            title = await page.title()
+        except Exception:  # noqa: BLE001
+            title = ""
+        name = clean_book_name(title)
+        if name:
+            return name
+        try:
+            raw = await page.evaluate(
+                """() => {
+                  const meta = document.querySelector(
+                    'meta[property="og:title"], meta[name="book-title"], meta[property="book:title"]'
+                  );
+                  if (meta && meta.content) return meta.content;
+                  const el = document.querySelector(
+                    '[data-book-title], [data-testid*="book-title"], .book-title, [class*="bookTitle"]'
+                  );
+                  return el ? (el.getAttribute("data-book-title") || el.textContent) : "";
+                }"""
+            )
+            return clean_book_name(str(raw) if raw else None)
+        except Exception:  # noqa: BLE001
+            return None
 
     async def capture_screenshot(
         self, page: Page, output_path: str | Path, region: Region = "full"

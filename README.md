@@ -58,7 +58,40 @@ The bookmarklet uses your browser's built-in screen capture API — no install n
 
 ---
 
-## Option 2: CLI (`grimmealie`, recommended for bulk imports)
+## Option 2: Chrome extension
+
+The unpacked Chrome extension mirrors the bookmarklet flow with a persistent
+floating panel, but captures the current tab directly with
+`chrome.tabs.captureVisibleTab` — no screen-picker dialog.
+
+### Install
+
+1. Download the packaged `grimmealie-extension.zip` from the latest GitHub
+   release and extract it, or use the unpacked `extension/` folder.
+2. Open `chrome://extensions` in Chrome (or Chromium) and enable **Developer mode**.
+   Click **Load unpacked** and select the extracted folder or `extension/`, or
+   start Chromium with `--load-extension=/path/to/grimmealie/extension`.
+3. Open the extension's **Options** page and enter your Mealie URL and API key
+   (click **Save settings** to grant site access if using a custom URL).
+
+### Usage
+
+1. Open a recipe page in Grimmory / BookLore.
+2. Click the **Grimmealie** toolbar icon — a floating **Grimmealie captures**
+   panel opens and captures the visible page.
+3. Choose the crop region for the next capture, flip the page, and click
+   **Capture another page** (or click the toolbar icon again).
+4. Remove unwanted pages, then click **Upload to Mealie** to send all captured
+   pages together. The panel status shows the new recipe URL.
+
+Settings are stored in Chrome's extension storage rather than embedded in a
+bookmark, and the panel lets you review or remove captures before uploading.
+Every imported recipe is tagged **import**, plus the original book name when it
+can be detected from the reader page; the bookmarklet and CLI do the same.
+
+---
+
+## Option 3: CLI (`grimmealie`, recommended for bulk imports)
 
 Uses Playwright to open a real browser. You navigate manually, the tool captures and uploads.
 

@@ -63,6 +63,46 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Build Chrome extension
+        env:
+          EXTENSION_VERSION: ${{ steps.semantic.outputs.new_release_version }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import zipfile
+          from pathlib import Path
+
+          extension_dir = Path("extension")
+          manifest_path = extension_dir / "manifest.json"
+          manifest = json.loads(manifest_path.read_text())
+          version = os.environ.get("EXTENSION_VERSION", "").strip().lstrip("v")
+          if version:
+              manifest["version"] = version
+              manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+          dist_dir = Path("dist")
+          dist_dir.mkdir(exist_ok=True)
+          archive = dist_dir / "grimmealie-extension.zip"
+          with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+              for path in sorted(extension_dir.rglob("*")):
+                  if path.is_file():
+                      zf.write(path, path.relative_to(extension_dir))
+          print(f"Built {archive}")
+          PY
+
+      - name: Publish Chrome extension
+        if: steps.semantic.outputs.new_release_published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.semantic.outputs.new_release_version }}
+        run: gh release upload "v${RELEASE_VERSION}" dist/grimmealie-extension.zip --clobber
+
+      - name: Upload Chrome extension artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grimmealie-extension
+          path: dist/grimmealie-extension.zip
+
       - name: Build distributions
         run: uv build
 
